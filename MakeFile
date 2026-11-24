@@ -1,15 +1,17 @@
 CXX = g++
-CXXFLAGS = -std=c++11 -Wall -pthread
+CXXFLAGS = -std=c++17 -Wall -pthread
 
 TARGET = gameoflife
-SRC = src/main.cpp src/GameOfLife.cpp
+SRC = src/main.cpp src/GameOfLife.cpp src/Visualizer.cpp
+
+LIBS = -lsfml-graphics -lsfml-window -lsfml-system
 
 all: $(TARGET)
 
-$(TARGET): $(SRC) src/GameOfLife.h
-	$(CXX) $(CXXFLAGS) $(SRC) -o $(TARGET)
+$(TARGET): $(SRC) src/GameOfLife.h src/Visualizer.h
+	$(CXX) $(CXXFLAGS) $(SRC) -o $(TARGET) $(LIBS)
 
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGET) $(TARGET).exe
 
 .PHONY: all clean

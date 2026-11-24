@@ -142,3 +142,18 @@ void GameOfLife::clear() {
 
     generation = 0;
 }
+
+// Return the number of rows
+int GameOfLife::getRows() {
+    return rows;
+}
+
+// Return the number of columns
+int GameOfLife::getCols() {
+    return cols;
+}
+
+// Return the state of a cell
+int GameOfLife::getCell(int row, int col) {
+    return board[row][col];
+}

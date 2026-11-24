@@ -24,6 +24,10 @@ public:
     int getGeneration();
     int countLivingCells();
     void clear();
+
+    int getRows();
+    int getCols();
+    int getCell(int row, int col);
 };
 
 #endif
