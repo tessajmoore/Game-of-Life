@@ -1,1 +1,15 @@
+CXX = g++
+CXXFLAGS = -std=c++11 -Wall -pthread
 
+TARGET = gameoflife
+SRC = src/main.cpp src/GameOfLife.cpp
+
+all: $(TARGET)
+
+$(TARGET): $(SRC) src/GameOfLife.h
+	$(CXX) $(CXXFLAGS) $(SRC) -o $(TARGET)
+
+clean:
+	rm -f $(TARGET)
+
+.PHONY: all clean
