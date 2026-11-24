@@ -1,18 +1,266 @@
 #include "Visualizer.h"
-#include <string>
+#include <iostream>
+
+using namespace std;
 
 // Constructor
 Visualizer::Visualizer(int size) {
     cellSize = size;
+    panelWidth = 220;
+    speed = 5;
+    infoPanelWidth = 320;
 }
 
-// Run the graphical simulation
+// Draw a button
+void Visualizer::drawButton(sf::RenderWindow& window,
+                            const sf::Font& font,
+                            string label,
+                            int x, int y,
+                            int width, int height) {
+
+    sf::RectangleShape button(
+        sf::Vector2f(width, height)
+    );
+
+    button.setPosition(sf::Vector2f(x, y));
+    button.setFillColor(sf::Color(45, 55, 50));
+    button.setOutlineColor(sf::Color(80, 100, 90));
+    button.setOutlineThickness(1);
+
+    window.draw(button);
+
+    sf::Text text(font, label, 16);
+
+    text.setFillColor(sf::Color::White);
+
+    sf::FloatRect bounds = text.getLocalBounds();
+
+    text.setPosition(sf::Vector2f(
+        x + (width - bounds.size.x) / 2
+            - bounds.position.x,
+        y + (height - bounds.size.y) / 2
+            - bounds.position.y
+    ));
+
+    window.draw(text);
+}
+
+// Check if a button was clicked
+bool Visualizer::buttonClicked(int mouseX, int mouseY,
+                               int x, int y,
+                               int width, int height) {
+
+    return mouseX >= x &&
+           mouseX < x + width &&
+           mouseY >= y &&
+           mouseY < y + height;
+}
+
+// Load a starting pattern
+void Visualizer::loadPattern(GameOfLife& game,
+                             int pattern) {
+
+    game.clear();
+
+    int row = game.getRows() / 2;
+    int col = game.getCols() / 2;
+
+    // Random
+    if (pattern == 1) {
+        game.randomize();
+    }
+
+    // Glider
+    else if (pattern == 2) {
+        game.setCell(row, col + 1, 1);
+        game.setCell(row + 1, col + 2, 1);
+        game.setCell(row + 2, col, 1);
+        game.setCell(row + 2, col + 1, 1);
+        game.setCell(row + 2, col + 2, 1);
+    }
+
+    // Blinker
+    else if (pattern == 3) {
+        game.setCell(row, col - 1, 1);
+        game.setCell(row, col, 1);
+        game.setCell(row, col + 1, 1);
+    }
+
+    // Block
+    else if (pattern == 4) {
+        game.setCell(row, col, 1);
+        game.setCell(row, col + 1, 1);
+        game.setCell(row + 1, col, 1);
+        game.setCell(row + 1, col + 1, 1);
+    }
+
+    // Toad
+    else if (pattern == 5) {
+        game.setCell(row, col, 1);
+        game.setCell(row, col + 1, 1);
+        game.setCell(row, col + 2, 1);
+
+        game.setCell(row + 1, col - 1, 1);
+        game.setCell(row + 1, col, 1);
+        game.setCell(row + 1, col + 1, 1);
+    }
+
+    // Pulsar
+    else if (pattern == 6) {
+
+        int outer[] = {-6, -1, 1, 6};
+        int inner[] = {-4, -3, -2, 2, 3, 4};
+
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 6; j++) {
+
+                game.setCell(
+                    row + outer[i],
+                    col + inner[j], 1
+                );
+
+                game.setCell(
+                    row + inner[j],
+                    col + outer[i], 1
+                );
+            }
+        }
+    }
+}
+
+// Resize the window when the information panel opens or closes
+void Visualizer::resizeWindow(sf::RenderWindow& window,
+                              int width, int height) {
+
+    window.setSize(sf::Vector2u(width, height));
+
+    window.setView(sf::View(sf::FloatRect(
+        sf::Vector2f(0, 0),
+        sf::Vector2f(width, height)
+    )));
+}
+
+// Display information in the right-side panel
+void Visualizer::drawPatternInfo(sf::RenderWindow& window,
+                                 const sf::Font& font,
+                                 int pattern,
+                                 int x,
+                                 int height) {
+
+    string names[] = {
+        "Random",
+        "Glider",
+        "Blinker",
+        "Block",
+        "Toad",
+        "Pulsar"
+    };
+
+    string types[] = {
+        "Random Population",
+        "Spaceship",
+        "Period 2 Oscillator",
+        "Still Life",
+        "Period 2 Oscillator",
+        "Period 3 Oscillator"
+    };
+
+    string descriptions[] = {
+        "Randomly fills the board with\n"
+        "living and dead cells. The\n"
+        "resulting patterns are\n"
+        "unpredictable.",
+
+        "A pattern made of five living\n"
+        "cells that moves diagonally\n"
+        "by one cell every four\n"
+        "generations.",
+
+        "An oscillator that alternates\n"
+        "between a horizontal and\n"
+        "vertical line. It repeats\n"
+        "every two generations.",
+
+        "A still life made of four\n"
+        "living cells. It remains\n"
+        "unchanged unless disturbed\n"
+        "by other living cells.",
+
+        "A six-cell oscillator that\n"
+        "alternates between two shapes.\n"
+        "It repeats every two\n"
+        "generations.",
+
+        "A larger oscillator made of\n"
+        "48 living cells. It repeats\n"
+        "its original shape every\n"
+        "three generations."
+    };
+
+    // Draw information panel background
+    sf::RectangleShape panel(
+        sf::Vector2f(infoPanelWidth, height)
+    );
+
+    panel.setPosition(sf::Vector2f(x, 0));
+    panel.setFillColor(sf::Color(32, 42, 36));
+
+    window.draw(panel);
+
+    // Draw a divider between the two panels
+    sf::RectangleShape divider(
+        sf::Vector2f(2, height)
+    );
+
+    divider.setPosition(sf::Vector2f(x, 0));
+    divider.setFillColor(sf::Color(80, 100, 90));
+
+    window.draw(divider);
+
+    // Pattern name
+    sf::Text title(font, names[pattern], 26);
+
+    title.setPosition(sf::Vector2f(x + 20, 20));
+    title.setFillColor(sf::Color(80, 200, 120));
+
+    window.draw(title);
+
+    // Pattern classification
+    sf::Text type(font, types[pattern], 16);
+
+    type.setPosition(sf::Vector2f(x + 20, 65));
+    type.setFillColor(sf::Color(160, 180, 170));
+
+    window.draw(type);
+
+    // Pattern description
+    sf::Text description(
+        font, descriptions[pattern], 18
+    );
+
+    description.setPosition(
+        sf::Vector2f(x + 20, 110)
+    );
+
+    description.setFillColor(sf::Color::White);
+
+    window.draw(description);
+
+    // Close button
+    drawButton(window, font, "Close",
+               x + 20, height - 50,
+               infoPanelWidth - 40, 30);
+}
+
+// Run the visualizer
 void Visualizer::run(GameOfLife& game) {
 
-    unsigned int width = game.getCols() * cellSize;
-    unsigned int height = game.getRows() * cellSize;
+    int boardWidth = game.getCols() * cellSize;
+    int boardHeight = game.getRows() * cellSize;
 
-    // Create the window
+    unsigned int width = boardWidth + panelWidth;
+    unsigned int height = boardHeight + 150;
+
     sf::RenderWindow window(
         sf::VideoMode({width, height}),
         "Conway's Game of Life",
@@ -21,71 +269,138 @@ void Visualizer::run(GameOfLife& game) {
 
     window.setFramerateLimit(60);
 
+    // Load the font
+    sf::Font font;
+
+    if (!font.openFromFile("assets/PlayfairDisplay-VariableFont_wght.ttf")) {
+        cout << "Could not load font." << endl;
+        return;
+    }
+
     sf::Clock clock;
 
     bool paused = true;
 
-    float delay = 0.2f;
+    int selectedInfo = -1;
 
-    // Create a square for drawing cells
+    // Appearance settings
+    bool asciiMode = false;
+    int selectedColor = 1;
+
+    sf::Color colors[] = {
+        sf::Color(239, 83, 80),     // Red
+        sf::Color(80, 200, 120),    // Green
+        sf::Color(255, 191, 0),     // Amber
+        sf::Color(66, 149, 239),    // Blue
+        sf::Color(180, 120, 237)    // Purple
+    };
+
+    string colorNames[] = {
+        "Red", "Green", "Amber", "Blue", "Purple"
+    };
+
+    sf::Text cellText(font, "#", cellSize - 2);
+
+    int buttonX = boardWidth + 20;
+    int buttonWidth = panelWidth - 40;
+    int buttonHeight = 30;
+
+    string patternNames[] = {
+        "Random",
+        "Glider",
+        "Blinker",
+        "Block",
+        "Toad",
+        "Pulsar"
+    };
+
     sf::RectangleShape cell(
         sf::Vector2f(cellSize - 1, cellSize - 1)
     );
 
     while (window.isOpen()) {
 
-        // Handle user input
+        // Handle events
         while (auto event = window.pollEvent()) {
 
-            // Close the window
             if (event->is<sf::Event::Closed>()) {
                 window.close();
             }
 
-            // Handle keyboard input
+            // Keyboard controls
             if (const auto* key =
                 event->getIf<sf::Event::KeyPressed>()) {
 
-                // Pause or resume
+                // Escape closes the information panel first
+                if (selectedInfo != -1 &&
+                    key->code == sf::Keyboard::Key::Escape) {
+
+                    selectedInfo = -1;
+
+                    resizeWindow(window,
+                                 boardWidth + panelWidth,
+                                 boardHeight);
+
+                    continue;
+                }
+
                 if (key->code == sf::Keyboard::Key::Space) {
                     paused = !paused;
                 }
 
-                // Randomize the board
-                if (key->code == sf::Keyboard::Key::R) {
-                    game.randomize();
-                }
-
-                // Clear the board
-                if (key->code == sf::Keyboard::Key::C) {
-                    game.clear();
-                }
-
-                // Advance one generation
                 if (key->code == sf::Keyboard::Key::Right) {
                     paused = true;
                     game.nextGeneration();
                 }
 
-                // Close the window
+                if (key->code == sf::Keyboard::Key::R) {
+                    paused = true;
+                    loadPattern(game, 1);
+                }
+
+                if (key->code == sf::Keyboard::Key::C) {
+                    paused = true;
+                    game.clear();
+                }
+
                 if (key->code == sf::Keyboard::Key::Escape) {
                     window.close();
                 }
             }
 
-            // Handle mouse input
+            // Mouse controls
             if (const auto* mouse =
                 event->getIf<sf::Event::MouseButtonPressed>()) {
 
                 if (mouse->button == sf::Mouse::Button::Left) {
 
-                    int col = mouse->position.x / cellSize;
-                    int row = mouse->position.y / cellSize;
+                    int x = mouse->position.x;
+                    int y = mouse->position.y;
 
-                    if (mouse->position.x >= 0 &&
-                        mouse->position.y >= 0 &&
-                        row < game.getRows() &&
-                        col < game.getCols()) {
+                    // Close the information panel
+                    if (selectedInfo != -1) {
+
+                        if (buttonClicked(x, y,
+                                          boardWidth + panelWidth + 20,
+                                          boardHeight - 50,
+                                          infoPanelWidth - 40, 30)) {
+
+                            selectedInfo = -1;
+
+                            resizeWindow(window,
+                                         boardWidth + panelWidth,
+                                         boardHeight);
+
+                            continue;
+                        }
+                    }
+
+                    // Click on the game board
+                    if (x >= 0 && x < boardWidth &&
+                        y >= 0 && y < boardHeight) {
+
+                        int row = y / cellSize;
+                        int col = x / cellSize;
 
                         if (game.getCell(row, col) == 1) {
                             game.setCell(row, col, 0);
@@ -93,6 +408,113 @@ void Visualizer::run(GameOfLife& game) {
                         else {
                             game.setCell(row, col, 1);
                         }
+                    }
+
+                    // Start or pause
+                    if (buttonClicked(x, y, buttonX, 90,
+                                    buttonWidth, buttonHeight)) {
+                        paused = true;
+                        game.nextGeneration();
+                    }
+
+                    // Next generation
+                    if (buttonClicked(x, y, buttonX, 90,
+                                    buttonWidth, buttonHeight)) {
+                        paused = true;
+                        game.nextGeneration();
+                    }
+
+                    // Decrease speed
+                    if (buttonClicked(x, y, buttonX, 165,
+                                    80, buttonHeight)) {
+
+                        if (speed > 1) {
+                            speed--;
+                        }
+                    }
+
+                    // Increase speed
+                    if (buttonClicked(x, y, buttonX + 100, 165,
+                                    80, buttonHeight)) {
+
+                        if (speed < 20) {
+                            speed++;
+                        }
+                    }
+
+                    // Starting pattern buttons
+                    for (int i = 0; i < 6; i++) {
+
+                    if (buttonClicked(x, y,
+                                    buttonX,
+                                    250 + i * 40,
+                                    buttonWidth - 40,
+                                    buttonHeight)) {
+
+                        paused = true;
+                        loadPattern(game, i + 1);
+
+                        // Update the information panel if it is already open
+                        if (selectedInfo != -1) {
+                            selectedInfo = i;
+                        }
+                    }
+
+                        // Information button
+                        if (buttonClicked(x, y,
+                                          buttonX + buttonWidth - 30,
+                                          250 + i * 40,
+                                          30,
+                                          buttonHeight)) {
+
+                            // Close the panel if the same button is clicked
+                            if (selectedInfo == i) {
+
+                                selectedInfo = -1;
+
+                                resizeWindow(window,
+                                             boardWidth + panelWidth,
+                                             boardHeight);
+                            }
+
+                            // Open the panel or change the selected pattern
+                            else {
+
+                                selectedInfo = i;
+
+                                resizeWindow(window,
+                                             boardWidth + panelWidth
+                                             + infoPanelWidth,
+                                             boardHeight);
+                            }
+                        }
+                    }
+
+                    // Appearance controls
+                    if (buttonClicked(x, y, buttonX, 442, 85, 28)) {
+                        asciiMode = false;
+                    }
+
+                    if (buttonClicked(x, y, buttonX + 95, 442, 85, 28)) {
+                        asciiMode = true;
+                    }
+
+                    // Select a cell color
+                    for (int i = 0; i < 5; i++) {
+                        if (buttonClicked(x, y,
+                                        buttonX + i * 36,
+                                        478, 32, 32)) {
+
+                            selectedColor = i;
+                        }
+                    }
+
+                    // Clear board
+                    if (buttonClicked(x, y, buttonX, 500,
+                                      buttonWidth, buttonHeight)) {
+
+                        paused = true;
+                        game.clear();
                     }
                 }
             }
@@ -102,7 +524,9 @@ void Visualizer::run(GameOfLife& game) {
             break;
         }
 
-        // Update the game automatically
+        // Update the simulation
+        float delay = 1.0f / speed;
+
         if (!paused &&
             clock.getElapsedTime().asSeconds() >= delay) {
 
@@ -110,10 +534,9 @@ void Visualizer::run(GameOfLife& game) {
             clock.restart();
         }
 
-        // Clear the window
         window.clear(sf::Color::Black);
 
-        // Draw every cell
+        // Draw the game board
         for (int i = 0; i < game.getRows(); i++) {
             for (int j = 0; j < game.getCols(); j++) {
 
@@ -121,27 +544,211 @@ void Visualizer::run(GameOfLife& game) {
                     sf::Vector2f(j * cellSize, i * cellSize)
                 );
 
-                if (game.getCell(i, j) == 1) {
-                    cell.setFillColor(sf::Color(80, 200, 120));
-                }
-                else {
-                    cell.setFillColor(sf::Color(30, 30, 30));
+                // ASCII display mode
+                if (asciiMode) {
+
+                    bool alive = game.getCell(i, j) == 1;
+
+                    cellText.setString(alive ? "#" : ".");
+
+                    cellText.setFillColor(
+                        alive ? colors[selectedColor]
+                            : sf::Color(65, 65, 65)
+                    );
+
+                    sf::FloatRect bounds = cellText.getLocalBounds();
+
+                    cellText.setPosition(sf::Vector2f(
+                        j * cellSize + (cellSize - bounds.size.x) / 2
+                            - bounds.position.x,
+                        i * cellSize + (cellSize - bounds.size.y) / 2
+                            - bounds.position.y
+                    ));
+
+                    window.draw(cellText);
                 }
 
-                window.draw(cell);
+                // Block display mode
+                else {
+
+                    if (game.getCell(i, j) == 1) {
+                        cell.setFillColor(colors[selectedColor]);
+                    }
+                    else {
+                        cell.setFillColor(sf::Color(30, 30, 30));
+                    }
+
+                    window.draw(cell);
+                }
             }
         }
 
-        // Display generation information
-        window.setTitle(
-            "Game of Life | Generation: " +
-            std::to_string(game.getGeneration()) +
-            " | Population: " +
-            std::to_string(game.countLivingCells()) +
-            (paused ? " | Paused" : " | Running")
+        // Draw the control panel background
+        sf::RectangleShape panel(
+            sf::Vector2f(panelWidth, height)
         );
 
-        // Display the completed frame
+        panel.setPosition(sf::Vector2f(boardWidth, 0));
+        panel.setFillColor(sf::Color(22, 28, 25));
+
+        window.draw(panel);
+
+        // Control panel title
+        sf::Text title(font, "Simulation Controls", 18);
+        title.setPosition(sf::Vector2f(buttonX, 15));
+        window.draw(title);
+
+        // Start and pause button
+        drawButton(window, font,
+                   paused ? "Start" : "Pause",
+                   buttonX, 50,
+                   buttonWidth, buttonHeight);
+
+        // Next generation button
+        drawButton(window, font, "Next Generation",
+                   buttonX, 90,
+                   buttonWidth, buttonHeight);
+
+        // Speed label
+        sf::Text speedText(
+            font,
+            "Speed: " + to_string(speed) + " gen/s",
+            16
+        );
+
+        speedText.setPosition(sf::Vector2f(buttonX, 135));
+        window.draw(speedText);
+
+        // Speed buttons
+        drawButton(window, font, "-",
+                   buttonX, 165, 80, buttonHeight);
+
+        drawButton(window, font, "+",
+                   buttonX + 100, 165, 80, buttonHeight);
+
+        // Pattern section title
+        sf::Text patternTitle(font, "Starting Patterns", 18);
+
+        patternTitle.setPosition(
+            sf::Vector2f(buttonX, 215)
+        );
+
+        window.draw(patternTitle);
+
+        // Draw starting pattern buttons
+        for (int i = 0; i < 6; i++) {
+
+            drawButton(window, font,
+                       patternNames[i],
+                       buttonX,
+                       250 + i * 40,
+                       buttonWidth - 40,
+                       buttonHeight);
+
+            // Draw information button
+            drawButton(window, font,
+                       "i",
+                       buttonX + buttonWidth - 30,
+                       250 + i * 40,
+                       30,
+                       buttonHeight);
+        }
+
+        // Appearance section
+        sf::Text appearanceTitle(font, "Appearance", 18);
+
+        appearanceTitle.setPosition(
+            sf::Vector2f(buttonX, 416)
+        );
+
+        window.draw(appearanceTitle);
+
+        // Display mode buttons
+        drawButton(window, font,
+                asciiMode ? "Blocks" : "Blocks *",
+                buttonX, 442, 85, 28);
+
+        drawButton(window, font,
+                asciiMode ? "ASCII *" : "ASCII",
+                buttonX + 95, 442, 85, 28);
+
+        // Color buttons
+        for (int i = 0; i < 5; i++) {
+
+            sf::RectangleShape swatch(
+                sf::Vector2f(32, 18)
+            );
+
+            swatch.setPosition(
+                sf::Vector2f(buttonX + i * 36, 478)
+            );
+
+            swatch.setFillColor(colors[i]);
+
+            // Highlight the selected color
+            if (selectedColor == i) {
+                swatch.setOutlineColor(sf::Color::White);
+                swatch.setOutlineThickness(2);
+            }
+
+            window.draw(swatch);
+
+            // Color name
+            sf::Text colorLabel(font, colorNames[i], 10);
+
+            sf::FloatRect bounds = colorLabel.getLocalBounds();
+
+            colorLabel.setPosition(sf::Vector2f(
+                buttonX + i * 36 + (32 - bounds.size.x) / 2
+                    - bounds.position.x,
+                500
+            ));
+
+            window.draw(colorLabel);
+        }
+
+        // Clear button
+        drawButton(window, font, "Clear Board",
+                   buttonX, 500,
+                   buttonWidth, buttonHeight);
+
+        // Generation counter
+        sf::Text generationText(
+            font,
+            "Generation: " +
+            to_string(game.getGeneration()),
+            16
+        );
+
+        generationText.setPosition(
+            sf::Vector2f(buttonX, 545)
+        );
+
+        window.draw(generationText);
+
+        // Population counter
+        sf::Text populationText(
+            font,
+            "Population: " +
+            to_string(game.countLivingCells()),
+            16
+        );
+
+        populationText.setPosition(
+            sf::Vector2f(buttonX, 570)
+        );
+
+        window.draw(populationText);
+
+        // Draw the information panel if it is open
+        if (selectedInfo != -1) {
+
+            drawPatternInfo(window, font,
+                            selectedInfo,
+                            boardWidth + panelWidth,
+                            boardHeight);
+        }
+
         window.display();
     }
 }
