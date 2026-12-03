@@ -259,7 +259,7 @@ void Visualizer::run(GameOfLife& game) {
     int boardHeight = game.getRows() * cellSize;
 
     unsigned int width = boardWidth + panelWidth;
-    unsigned int height = boardHeight + 150;
+    unsigned int height = boardHeight;
 
     sf::RenderWindow window(
         sf::VideoMode({width, height}),
@@ -299,7 +299,8 @@ void Visualizer::run(GameOfLife& game) {
         "Red", "Green", "Amber", "Blue", "Purple"
     };
 
-    sf::Text cellText(font, "#", cellSize - 2);
+    sf::Text cellText(font, "#", cellSize);
+    cellText.setStyle(sf::Text::Bold);
 
     int buttonX = boardWidth + 20;
     int buttonWidth = panelWidth - 40;
@@ -339,7 +340,7 @@ void Visualizer::run(GameOfLife& game) {
 
                     resizeWindow(window,
                                  boardWidth + panelWidth,
-                                 boardHeight);
+                                 height);
 
                     continue;
                 }
@@ -382,14 +383,14 @@ void Visualizer::run(GameOfLife& game) {
 
                         if (buttonClicked(x, y,
                                           boardWidth + panelWidth + 20,
-                                          boardHeight - 50,
+                                          height - 50,
                                           infoPanelWidth - 40, 30)) {
 
                             selectedInfo = -1;
 
                             resizeWindow(window,
                                          boardWidth + panelWidth,
-                                         boardHeight);
+                                         height);
 
                             continue;
                         }
@@ -411,10 +412,9 @@ void Visualizer::run(GameOfLife& game) {
                     }
 
                     // Start or pause
-                    if (buttonClicked(x, y, buttonX, 90,
+                    if (buttonClicked(x, y, buttonX, 50,
                                     buttonWidth, buttonHeight)) {
-                        paused = true;
-                        game.nextGeneration();
+                        paused = !paused;
                     }
 
                     // Next generation
@@ -474,7 +474,7 @@ void Visualizer::run(GameOfLife& game) {
 
                                 resizeWindow(window,
                                              boardWidth + panelWidth,
-                                             boardHeight);
+                                             height);
                             }
 
                             // Open the panel or change the selected pattern
@@ -485,17 +485,17 @@ void Visualizer::run(GameOfLife& game) {
                                 resizeWindow(window,
                                              boardWidth + panelWidth
                                              + infoPanelWidth,
-                                             boardHeight);
+                                             height);
                             }
                         }
                     }
 
                     // Appearance controls
-                    if (buttonClicked(x, y, buttonX, 442, 85, 28)) {
+                    if (buttonClicked(x, y, buttonX, 535, 85, 28)) {
                         asciiMode = false;
                     }
 
-                    if (buttonClicked(x, y, buttonX + 95, 442, 85, 28)) {
+                    if (buttonClicked(x, y, buttonX + 95, 535, 85, 28)) {
                         asciiMode = true;
                     }
 
@@ -503,15 +503,15 @@ void Visualizer::run(GameOfLife& game) {
                     for (int i = 0; i < 5; i++) {
                         if (buttonClicked(x, y,
                                         buttonX + i * 36,
-                                        478, 32, 32)) {
+                                        580, 32, 38)) {
 
                             selectedColor = i;
                         }
                     }
 
                     // Clear board
-                    if (buttonClicked(x, y, buttonX, 500,
-                                      buttonWidth, buttonHeight)) {
+                    if (buttonClicked(x, y, buttonX, 645,
+                                    buttonWidth, buttonHeight)) {
 
                         paused = true;
                         game.clear();
@@ -549,12 +549,45 @@ void Visualizer::run(GameOfLife& game) {
 
                     bool alive = game.getCell(i, j) == 1;
 
-                    cellText.setString(alive ? "#" : ".");
+                    // Choose a symbol based on the number of living neighbors
+                    if (alive) {
+                        int neighbors = 0;
+                        for (int r = -1; r <= 1; r++) {
+                            for (int c = -1; c <= 1; c++) {
+                                if (r == 0 && c == 0) {
+                                    continue;
+                                }
+                                int row = i + r;
+                                int col = j + c;
+                                if (row >= 0 && row < game.getRows() &&
+                                    col >= 0 && col < game.getCols()) {
+                                    neighbors += game.getCell(row, col);
+                                }
+                            }
+                        }
 
-                    cellText.setFillColor(
-                        alive ? colors[selectedColor]
-                            : sf::Color(65, 65, 65)
-                    );
+                        string symbols[] = {
+                            "+", "*", "#", "@", "$", "%", "&", "!", "="
+                        };
+                        cellText.setString(symbols[neighbors]);
+
+                        if (neighbors <= 1) {
+                            cellText.setFillColor(sf::Color(100, 200, 255));
+                        }
+                        else if (neighbors == 2) {
+                            cellText.setFillColor(colors[selectedColor]);
+                        }
+                        else if (neighbors == 3) {
+                            cellText.setFillColor(sf::Color(255, 220, 100));
+                        }
+                        else {
+                            cellText.setFillColor(sf::Color(255, 245, 200));
+                        }
+                    }
+                    else {
+                        cellText.setString(".");
+                        cellText.setFillColor(sf::Color(65, 65, 65));
+                    }
 
                     sf::FloatRect bounds = cellText.getLocalBounds();
 
@@ -658,7 +691,7 @@ void Visualizer::run(GameOfLife& game) {
         sf::Text appearanceTitle(font, "Appearance", 18);
 
         appearanceTitle.setPosition(
-            sf::Vector2f(buttonX, 416)
+            sf::Vector2f(buttonX, 500)
         );
 
         window.draw(appearanceTitle);
@@ -666,11 +699,11 @@ void Visualizer::run(GameOfLife& game) {
         // Display mode buttons
         drawButton(window, font,
                 asciiMode ? "Blocks" : "Blocks *",
-                buttonX, 442, 85, 28);
+                buttonX, 535, 85, 28);
 
         drawButton(window, font,
                 asciiMode ? "ASCII *" : "ASCII",
-                buttonX + 95, 442, 85, 28);
+                buttonX + 95, 535, 85, 28);
 
         // Color buttons
         for (int i = 0; i < 5; i++) {
@@ -680,7 +713,7 @@ void Visualizer::run(GameOfLife& game) {
             );
 
             swatch.setPosition(
-                sf::Vector2f(buttonX + i * 36, 478)
+                sf::Vector2f(buttonX + i * 36, 580)
             );
 
             swatch.setFillColor(colors[i]);
@@ -701,7 +734,7 @@ void Visualizer::run(GameOfLife& game) {
             colorLabel.setPosition(sf::Vector2f(
                 buttonX + i * 36 + (32 - bounds.size.x) / 2
                     - bounds.position.x,
-                500
+                602
             ));
 
             window.draw(colorLabel);
@@ -709,7 +742,7 @@ void Visualizer::run(GameOfLife& game) {
 
         // Clear button
         drawButton(window, font, "Clear Board",
-                   buttonX, 500,
+                   buttonX, 645,
                    buttonWidth, buttonHeight);
 
         // Generation counter
@@ -721,7 +754,7 @@ void Visualizer::run(GameOfLife& game) {
         );
 
         generationText.setPosition(
-            sf::Vector2f(buttonX, 545)
+            sf::Vector2f(buttonX, 690)
         );
 
         window.draw(generationText);
@@ -735,7 +768,7 @@ void Visualizer::run(GameOfLife& game) {
         );
 
         populationText.setPosition(
-            sf::Vector2f(buttonX, 570)
+            sf::Vector2f(buttonX, 715)
         );
 
         window.draw(populationText);
@@ -746,7 +779,7 @@ void Visualizer::run(GameOfLife& game) {
             drawPatternInfo(window, font,
                             selectedInfo,
                             boardWidth + panelWidth,
-                            boardHeight);
+                            height);
         }
 
         window.display();

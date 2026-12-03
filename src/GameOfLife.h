@@ -7,15 +7,19 @@ using namespace std;
 
 class GameOfLife {
 private:
+    // Board dimensions and generation counter
     int rows;
     int cols;
     int generation;
 
+    // Game board (0 = dead, 1 = alive)
     vector<vector<int>> board;
 
 public:
+    // Constructor
     GameOfLife(int r, int c);
 
+    // Board operations
     void randomize();
     void display();
     void setCell(int row, int col, int state);
@@ -25,6 +29,7 @@ public:
     int countLivingCells();
     void clear();
 
+    // Getter functions
     int getRows();
     int getCols();
     int getCell(int row, int col);
