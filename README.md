@@ -77,6 +77,23 @@ The symbols and colors are not randomly selected. They change as the number of l
 
 I wanted this display mode to be more visually interesting while also giving the user more information about why certain cells survive or die. Switching between display modes only changes how the data is displayed and does not affect the actual rules of the simulation.
 
+
+## Visual Walkthrough
+
+### Interface
+
+The interface allows the user to interact with the simulation, select starting patterns, adjust the speed, and customize the appearance of the game board.
+
+![Main Interface](Demo/Main_Interface.png)
+
+### Video Demonstrations
+
+I've included two screen recordings to demonstrate how the application works without requiring installation.
+
+- [Demo 1 - ASCII Display Mode](Demo/Demo_1.mp4)
+- [Demo 2 - Simulation and Interface](Demo/Demo_2.mp4)
+
+
 ## How to Run
 
 I developed this project on Windows using Visual Studio Code, MSYS2, and SFML 3.
@@ -193,6 +210,16 @@ The simulation can be controlled using the buttons in the user interface or the 
 - **Escape:** Close the information panel or exit the program
 
 Clicking on a cell will change it from alive to dead or dead to alive.
+
+## Challenges
+
+One of the main challenges I encountered was figuring out how to update the board without affecting the calculations of other cells during the same generation. I solved this by creating a copy of the two-dimensional vector to store the updated values before replacing the original board.
+
+Another challenge was connecting the graphical interface to the simulation. I had to make sure that the coordinates of the buttons matched the areas where mouse clicks were detected. I also had to figure out how to resize the window when opening and closing the pattern information panel without affecting the game board.
+
+Setting up SFML and getting the project to compile on Windows was also a learning experience. I had to learn how to install external libraries, configure environment variables, and use a Makefile to compile multiple C++ files together.
+
+Creating the ASCII display mode was another interesting challenge because I wanted the symbols and colors to represent actual information about the cells rather than just being randomly selected. I accomplished this by using the number of living neighbors to determine how each living cell is displayed.
 
 ## What I Learned
 
