@@ -5,7 +5,7 @@
 
 For my final project, I chose to create an interactive version of Conway's Game of Life using C++ and SFML. The Game of Life is a simulation where cells on a grid live, die, or reproduce depending on the number of living cells around them.
 
-I chose this project because I wanted to learn more about working with two-dimensional data structures and how they can be used in a simulation. I also wanted to create a GUI so that the user could interact with the data and see how their influence can create a dramatic change.
+I chose this project because I wanted to learn more about working with two-dimensional data structures and how they can be used in a simulation. I also wanted to create a GUI so that the user could interact with the data and see how their influence can have a dramatic impact on a system.
 
 ## Data Structure
 
